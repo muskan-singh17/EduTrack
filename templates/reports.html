@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack | Reports</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: #f4f6fb;
+            color: #263248;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #68758a;
+            margin-bottom: 25px;
+        }
+
+        .container {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        select, button {
+            padding: 11px;
+            border-radius: 6px;
+            border: 1px solid #d5dce8;
+            margin: 5px 0;
+        }
+
+        button {
+            background: #3157d5;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 15px;
+            margin: 22px 0;
+        }
+
+        .card {
+            background: #f0f4ff;
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        .card h3 {
+            margin: 0 0 10px;
+            font-size: 14px;
+            color: #65718a;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e9f0;
+        }
+
+        th {
+            background: #f0f4ff;
+        }
+
+        .section {
+            margin-top: 25px;
+        }
+
+        #message {
+            margin-top: 12px;
+            color: #3157d5;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 14px;
+                overflow-x: auto;
+            }
+        }
+    </style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+</head>
+
+<body>
+
+    <h1>Student Reports</h1>
+    <p class="subtitle">View student marks and attendance performance</p>
+
+    <div class="container">
+
+        <h3>Select Student</h3>
+
+        <select id="studentSelect">
+            <option value="">Loading students...</option>
+        </select>
+
+        <button onclick="generateReport()">Generate Report</button>
+
+        <div id="message"></div>
+
+        <div id="reportSection" style="display:none;">
+
+            <div class="cards">
+                <div class="card">
+                    <h3>Average Marks</h3>
+                    <p id="averageMarks">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Highest Marks</h3>
+                    <p id="highestMarks">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Attendance</h3>
+                    <p id="attendancePercentage">0%</p>
+                </div>
+
+                <div class="card">
+                    <h3>Total Subjects</h3>
+                    <p id="totalSubjects">0</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Marks Details</h3>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Marks</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marksTable"></tbody>
+                </table>
+
+                <button onclick="downloadPDF()">Download PDF</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+<script>
+
+    function downloadPDF() {
+    if (!window.jspdf) {
+        alert("PDF library load nahi hui. Internet connection check karo.");
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const selected = document.getElementById("studentSelect");
+
+    if (!selected.value) {
+        alert("Please generate a report first.");
+        return;
+    }
+
+    doc.setFontSize(18);
+    doc.text("EduTrack - Student Performance Report", 14, 20);
+
+    doc.setFontSize(12);
+    doc.text("Student: " + selected.options[selected.selectedIndex].text, 14, 32);
+    doc.text("Average Marks: " + document.getElementById("averageMarks").textContent, 14, 42);
+    doc.text("Highest Marks: " + document.getElementById("highestMarks").textContent, 14, 52);
+    doc.text("Attendance: " + document.getElementById("attendancePercentage").textContent, 14, 62);
+    doc.text("Total Subjects: " + document.getElementById("totalSubjects").textContent, 14, 72);
+
+    doc.text("Subject-wise Marks:", 14, 88);
+
+    const rows = [...document.querySelectorAll("#marksTable tr")];
+    let y = 98;
+
+    rows.forEach(row => {
+        const cells = [...row.querySelectorAll("td")].map(cell => cell.textContent.trim());
+
+        if (cells.length >= 2 && y < 275) {
+            doc.text(cells[0] + " : " + cells[1], 14, y);
+            y += 9;
+        }
+    });
+
+    doc.save("EduTrack_Student_Report.pdf");
+}
+
+
+    async function loadStudents() {
+        try {
+            const response = await fetch("/api/students");
+            const data = await response.json();
+
+            const students = Array.isArray(data) ? data : data.students || [];
+            const select = document.getElementById("studentSelect");
+
+            select.innerHTML = '<option value="">Select Student</option>';
+
+            students.forEach(student => {
+                const option = document.createElement("option");
+                option.value = student.id;
+                option.textContent = student.name + " (ID: " + student.id + ")";
+                select.appendChild(option);
+            });
+
+        } catch (error) {
+            document.getElementById("message").textContent =
+                "Unable to load students.";
+        }
+    }
+
+    async function generateReport() {
+        const studentId = document.getElementById("studentSelect").value;
+        const message = document.getElementById("message");
+
+        if (!studentId) {
+            message.textContent = "Please select a student.";
+            return;
+        }
+
+        try {
+            const [marksResponse, attendanceResponse] = await Promise.all([
+                fetch("/api/marks"),
+                fetch("/api/attendance/summary")
+            ]);
+
+            if (!marksResponse.ok || !attendanceResponse.ok) {
+                throw new Error("Unable to fetch report data");
+            }
+
+            const marksData = await marksResponse.json();
+            const attendanceData = await attendanceResponse.json();
+
+            const allMarks = marksData.marks || [];
+            const studentMarks = allMarks.filter(
+                mark => String(mark.student_id) === String(studentId)
+            );
+
+            const attendanceList = Array.isArray(attendanceData)
+                ? attendanceData
+                : attendanceData.summary || attendanceData.attendance || [];
+
+            const attendance = attendanceList.find(
+                item => String(item.student_id) === String(studentId)
+            );
+
+            const values = studentMarks.map(
+                mark => Number(mark.marks_obtained)
+            );
+
+            const average = values.length
+                ? values.reduce((sum, value) => sum + value, 0) / values.length
+                : 0;
+
+            const highest = values.length ? Math.max(...values) : 0;
+
+            document.getElementById("averageMarks").textContent =
+                average.toFixed(2);
+
+            document.getElementById("highestMarks").textContent = highest;
+
+            document.getElementById("totalSubjects").textContent =
+                studentMarks.length;
+
+            document.getElementById("attendancePercentage").textContent =
+                (attendance ? Number(attendance.percentage || 0).toFixed(2) : "0") + "%";
+
+            const table = document.getElementById("marksTable");
+            table.innerHTML = "";
+
+            if (studentMarks.length === 0) {
+                table.innerHTML =
+                    '<tr><td colspan="2">No marks records found.</td></tr>';
+            } else {
+                studentMarks.forEach(mark => {
+                    const row = document.createElement("tr");
+                    const subjectCell = document.createElement("td");
+                    const marksCell = document.createElement("td");
+
+                    subjectCell.textContent = mark.subject;
+                    marksCell.textContent = mark.marks_obtained;
+
+                    row.appendChild(subjectCell);
+                    row.appendChild(marksCell);
+                    table.appendChild(row);
+                });
+            }
+
+            document.getElementById("reportSection").style.display = "block";
+            message.textContent = "Report generated successfully!";
+
+        } catch (error) {
+            message.textContent = "Error generating report. Please try again.";
+            console.error(error);
+        }
+    }
+
+    loadStudents();
+</script>
+
+</body>
+</html>

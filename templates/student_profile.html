@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EduTrack - Student Profile</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #263b80;
+        }
+
+        .details {
+            background: #f1f4ff;
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .details p {
+            margin: 12px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #263b80;
+            color: white;
+        }
+
+        .attendance {
+            margin-top: 25px;
+            padding: 18px;
+            background: #e8f7ee;
+            border-radius: 8px;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 20px;
+            color: #263b80;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Profile</h1>
+
+    <div class="details">
+        <h2>{{ student.name }}</h2>
+
+        <p><b>Student ID:</b> {{ student.id }}</p>
+        <p><b>Roll Number:</b> {{ student.roll_no }}</p>
+        <p><b>Class:</b> {{ student.student_class }}</p>
+        <p><b>Email:</b> {{ student.email or 'Not Available' }}</p>
+    </div>
+
+    <h2>Academic Performance</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Marks</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for mark in marks %}
+            <tr>
+                <td>{{ mark.subject }}</td>
+                <td>{{ mark.marks_obtained }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2">No marks available</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="attendance">
+        <h2>Attendance Summary</h2>
+        <p><b>Attendance Percentage:</b>
+            {{ attendance_percentage }}%
+        </p>
+    </div>
+
+    <a href="/students">← Back to Students</a>
+
+</div>
+
+</body>
+</html>

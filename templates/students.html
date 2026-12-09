@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack | Students</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #263247;
+            padding: 30px;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #172554;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .form-box, .table-box {
+            background: white;
+            padding: 25px;
+            margin-top: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #00000008;
+        }
+
+        input {
+            padding: 12px;
+            margin: 8px 5px 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #eff6ff;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+
+        .edit {
+            background: #16a34a;
+        }
+
+        #message {
+            margin-top: 12px;
+            color: #2563eb;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 15px;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        @media (max-width: 600px) {
+
+    body {
+        padding: 12px;
+    }
+
+    .container {
+        width: 100%;
+    }
+
+    .form-box, .table-box {
+        padding: 15px;
+    }
+
+    input {
+        width: 100%;
+        margin: 8px 0;
+    }
+
+    .table-box {
+        overflow-x: auto;
+    }
+
+    table {
+        min-width: 650px;
+    }
+
+    button {
+        margin: 3px;
+    }
+}
+
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Management</h1>
+    <p>Manage all registered students.</p>
+
+    <div class="form-box">
+
+        <h2>Add New Student</h2>
+
+        <form id="studentForm">
+
+            <div class="search-box">
+    <input
+        type="text"
+        id="searchStudent"
+        placeholder="Search by Name or Roll No..."
+    >
+</div>
+
+            <input type="text" id="name"
+                placeholder="Student Name" required>
+
+            <input type="text" id="roll"
+                placeholder="Roll Number" required>
+
+            <input type="text" id="studentClass"
+                placeholder="Class" required>
+
+            <input type="email" id="email"
+                placeholder="Email">
+
+            <button type="submit">Add Student</button>
+
+        </form>
+
+
+<h2 style="margin-top: 25px;">Create Student Login Account</h2>
+
+<form id="accountForm">
+
+    <select id="accountStudentId" required
+        style="padding:12px; margin:8px 5px 8px 0; border-radius:6px; width:100%;">
+        <option value="">Select Student</option>
+    </select>
+
+    <input type="text" id="accountUsername"
+        placeholder="Create Username" required>
+
+    <input type="password" id="accountPassword"
+        placeholder="Create Password (minimum 8 characters)"
+        minlength="8" required>
+
+    <button type="submit">Create Student Account</button>
+
+</form>
+
+
+        
+
+        <p id="message"></p>
+
+    </div>
+
+    <div class="table-box">
+
+        <h2>All Students</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Roll No</th>
+                    <th>Class</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentTable"></tbody>
+        </table>
+
+    </div>
+
+    <a href="/" class="back">← Back to Dashboard</a>
+
+</div>
+
+<script>
+
+    document.getElementById("searchStudent")
+.addEventListener("input", loadStudents);
+
+// LOAD ALL STUDENTS
+async function loadStudents() {
+
+    try {
+
+        const response = await fetch("/api/students");
+        const result = await response.json();
+
+
+const studentSelect = document.getElementById("accountStudentId");
+
+if (studentSelect) {
+
+    const selectedValue = studentSelect.value;
+
+    studentSelect.innerHTML =
+        '<option value="">Select Student</option>';
+
+    result.students.forEach(student => {
+
+        const option = document.createElement("option");
+
+        option.value = student.id;
+        option.textContent =
+            student.name + " (Roll No: " + student.roll_no + ")";
+
+        studentSelect.appendChild(option);
+
+    });
+
+    studentSelect.value = selectedValue;
+}
+
+
+        const table = document.getElementById("studentTable");
+
+        table.innerHTML = "";
+
+        const searchText = document
+    .getElementById("searchStudent")
+    .value.toLowerCase();
+
+const filteredStudents = result.students.filter(student =>
+    student.name.toLowerCase().includes(searchText) ||
+    student.roll_no.toString().toLowerCase().includes(searchText)
+);
+
+filteredStudents.forEach(student => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                student.id,
+                student.name,
+                student.roll_no,
+                student.student_class,
+                student.email || "-"
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            const actionCell = document.createElement("td");
+            const profileButton = document.createElement("button");
+            profileButton.textContent = "View Profile";
+            profileButton.style.background = "#2563eb";
+            profileButton.style.marginRight = "5px";
+
+            profileButton.onclick = () => {
+            window.location.href = "/student-profile/" + student.id;
+            };
+
+            actionCell.appendChild(profileButton);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.className = "edit";
+            editButton.onclick = () => editStudent(student.id);
+            actionCell.appendChild(editButton);
+            deleteButton.className = "delete";
+
+            deleteButton.onclick = () => deleteStudent(student.id);
+
+            actionCell.appendChild(deleteButton);
+            row.appendChild(actionCell);
+
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        document.getElementById("message").innerText =
+            "Unable to load students.";
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ADD STUDENT
+document.getElementById("studentForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const studentData = {
+
+        name: document.getElementById("name").value,
+        roll_no: document.getElementById("roll").value,
+        student_class: document.getElementById("studentClass").value,
+        email: document.getElementById("email").value || null
+
+    };
+
+    try {
+
+        const response = await fetch("/api/students", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(studentData)
+
+        });
+
+        const result = await response.json();
+
+        document.getElementById("message").innerText =
+            result.message;
+
+        if (response.ok) {
+
+            document.getElementById("studentForm").reset();
+
+            loadStudents();
+
+        }
+
+    } catch (error) {
+
+        document.getElementById("message").innerText =
+            "Something went wrong.";
+
+    }
+
+});
+
+
+// DELETE STUDENT
+async function deleteStudent(id) {
+
+    if (!confirm("Are you sure you want to delete this student?")) {
+        return;
+    }
+
+    const response = await fetch("/api/students/" + id, {
+        method: "DELETE"
+    });
+
+    const result = await response.json();
+
+    document.getElementById("message").innerText =
+        result.message;
+
+    if (response.ok) {
+        loadStudents();
+    }
+
+}
+
+ // EDIT STUDENT
+async function editStudent(id) {
+    const response = await fetch("/api/students");
+    const result = await response.json();
+
+    const student = result.students.find(s => s.id === id);
+
+    if (!student) return;
+
+    const name = prompt("Student Name:", student.name);
+    if (name === null) return;
+
+    const roll_no = prompt("Roll No:", student.roll_no);
+    if (roll_no === null) return;
+
+    const student_class = prompt("Class:", student.student_class);
+    if (student_class === null) return;
+
+    const email = prompt("Email:", student.email || "");
+    if (email === null) return;
+
+    const updateResponse = await fetch("/api/students/" + id, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            name: name.trim() || student.name,
+            roll_no: roll_no.trim() || student.roll_no,
+            student_class: student_class.trim() || student.student_class,
+            email: email.trim() || null
+        })
+    });
+
+    const updateResult = await updateResponse.json();
+
+    document.getElementById("message").innerText =
+        updateResult.message;
+
+    if (updateResponse.ok) {
+        loadStudents();
+    }
+}
+
+// CREATE STUDENT LOGIN ACCOUNT
+document.getElementById("accountForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const accountData = {
+        student_id: document.getElementById("accountStudentId").value,
+        username: document.getElementById("accountUsername").value.trim(),
+        password: document.getElementById("accountPassword").value
+    };
+
+    try {
+
+        const response = await fetch("/api/student-accounts", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(accountData)
+        });
+
+        const result = await response.json();
+
+        document.getElementById("message").innerText =
+            result.message;
+
+        if (response.ok) {
+            document.getElementById("accountForm").reset();
+        }
+
+    } catch (error) {
+
+        document.getElementById("message").innerText =
+            "Unable to create account.";
+
+        console.error(error);
+    }
+
+});
+
+// LOAD DATA WHEN PAGE OPENS
+loadStudents();
+
+</script>
+</body>
+</html>
+
+</body>
+</html>

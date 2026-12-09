@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack | Student Management</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #263247;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 240px;
+            background: #172554;
+            color: white;
+            padding: 25px 18px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #dbeafe;
+            text-decoration: none;
+            padding: 14px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+        }
+
+        .sidebar a.active,
+        .sidebar a:hover {
+            background: #2563eb;
+            color: white;
+        }
+
+        /* MAIN CONTENT */
+        .main {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+    width: 100%;
+}
+
+.section {
+    min-width: 0;
+}
+
+.section canvas {
+    max-width: 100%;
+}
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 26px;
+        }
+
+        .admin {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+        }
+
+        /* DASHBOARD CARDS */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #00000008;
+        }
+
+        .card p {
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            color: #2563eb;
+        }
+
+        .section {
+            background: white;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .section h2 {
+            margin-bottom: 15px;
+        }
+
+        #message {
+            color: #64748b;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .main {
+                padding: 18px;
+            }
+
+            .header {
+                gap: 15px;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">🎓 EduTrack</div>
+
+        <a href="/" class="active">Dashboard</a>
+        <a href="/students">Students</a>
+        <a href="/attendance">Attendance</a>
+        <a href="/marks">Marks</a>
+        <a href="/reports">Reports</a>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <div class="header">
+            <h1>Student Performance Dashboard</h1>
+            <div class="admin">
+    Welcome, {{ session.get('username', 'Admin') }}!
+
+    <a href="/logout" style="
+        display: inline-block;
+        margin-left: 12px;
+        background: #2563eb;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 6px;
+        text-decoration: none;
+    ">
+        Logout
+    </a>
+</div>
+        </div>
+
+        <!-- DASHBOARD CARDS -->
+        <div class="cards">
+
+            <div class="card">
+                <p>Total Students</p>
+                <h2 id="totalStudents">0</h2>
+            </div>
+
+            <div class="card">
+                <p>Attendance Records</p>
+                <h2 id="totalAttendance">0</h2>
+            </div>
+
+            <div class="card">
+                <p>Average Marks</p>
+                <h2 id="averageMarks">0</h2>
+            </div>
+
+            <div class="card">
+                <p>Students Above 75%</p>
+                <h2 id="above75">0</h2>
+            </div>
+
+        </div>
+
+        <div class="section">
+            <h2>Welcome to EduTrack!</h2>
+            <p>Your Student Performance Management System.</p>
+            <p id="message">Loading dashboard data...</p>
+        </div>
+
+<!-- PERFORMANCE CHARTS -->
+<div class="section">
+    <h2>Marks Performance</h2>
+    <canvas id="marksChart"></canvas>
+</div>
+
+<div class="section">
+    <h2>Attendance Overview</h2>
+    <canvas id="attendanceChart"></canvas>
+</div>
+
+
+    </main>
+
+</div>
+
+<script>
+async function loadDashboard() {
+
+    try {
+
+        const response = await fetch("/api/dashboard");
+
+        if (!response.ok) {
+            throw new Error("Unable to load dashboard data");
+        }
+
+        const result = await response.json();
+
+        const data = result.dashboard;
+
+        document.getElementById("totalStudents").innerText =
+            data.total_students;
+
+        document.getElementById("totalAttendance").innerText =
+            data.total_attendance_records;
+
+        document.getElementById("averageMarks").innerText =
+            data.average_marks;
+
+        document.getElementById("above75").innerText =
+            data.students_above_75;
+
+        document.getElementById("message").innerText =
+            "Dashboard data loaded successfully!";
+
+// LOAD MARKS AND ATTENDANCE CHARTS
+const [marksResponse, attendanceResponse] = await Promise.all([
+    fetch("/api/marks"),
+    fetch("/api/attendance/summary")
+]);
+
+if (!marksResponse.ok || !attendanceResponse.ok) {
+    throw new Error("Unable to load chart data");
+}
+
+const marksData = await marksResponse.json();
+const attendanceData = await attendanceResponse.json();
+
+// MARKS CHART - SUBJECT WISE AVERAGE
+const marks = marksData.marks || [];
+const subjectTotals = {};
+
+marks.forEach(record => {
+    const subject = record.subject;
+    if (!subjectTotals[subject]) {
+        subjectTotals[subject] = { total: 0, count: 0 };
+    }
+
+    subjectTotals[subject].total += Number(record.marks_obtained);
+    subjectTotals[subject].count++;
+});
+
+const subjects = Object.keys(subjectTotals);
+const subjectAverages = subjects.map(subject =>
+    subjectTotals[subject].total / subjectTotals[subject].count
+);
+
+new Chart(document.getElementById("marksChart"), {
+    type: "bar",
+    data: {
+        labels: subjects.length ? subjects : ["No marks"],
+        datasets: [{
+            label: "Average Marks",
+            data: subjects.length ? subjectAverages : [0],
+            backgroundColor: "#3b82f6"
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        }
+    }
+});
+
+// ATTENDANCE CHART
+const summary = attendanceData.summary || [];
+
+let present = 0;
+let absent = 0;
+let leave = 0;
+
+summary.forEach(student => {
+    present += Number(student.present_days || 0);
+    absent += Number(student.absent_days || 0);
+    leave += Number(student.leave_days || 0);
+});
+
+new Chart(document.getElementById("attendanceChart"), {
+    type: "doughnut",
+    data: {
+        labels: ["Present", "Absent", "Leave"],
+        datasets: [{
+            data: [present, absent, leave],
+            backgroundColor: ["#22c55e", "#ef4444", "#f59e0b"]
+        }]
+    },
+    options: {
+        responsive: true
+    }
+});
+
+
+    }
+
+    catch (error) {
+
+        console.error("Dashboard Error:", error);
+
+        document.getElementById("message").innerText =
+            "Unable to load dashboard data.";
+
+    }
+
+}
+
+// Load dashboard data when page opens
+loadDashboard();
+
+</script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

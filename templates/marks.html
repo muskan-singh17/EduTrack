@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack | Marks Management</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #263248;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        h1, h2 {
+            color: #243b67;
+        }
+
+        .header p {
+            color: #777;
+            margin-top: 7px;
+        }
+
+        .back {
+            background: #243b67;
+            color: white;
+            padding: 11px 18px;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .stat {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .stat h3 {
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .stat p {
+            font-size: 27px;
+            font-weight: bold;
+            color: #3159a5;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        button {
+            border: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+            margin-top: 18px;
+        }
+
+        .save {
+            background: #3159a5;
+            color: white;
+        }
+
+        .refresh {
+            background: #e8edf7;
+            color: #243b67;
+        }
+
+        .edit {
+            background: #e7efff;
+            color: #3159a5;
+        }
+
+        .delete {
+            background: #ffe7e7;
+            color: #dc3545;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f3f5fa;
+            color: #243b67;
+        }
+
+        @media(max-width: 700px) {
+            body { padding: 12px; }
+            .stats, .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .card { padding: 17px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Marks Management</h1>
+            <p>Manage student marks and academic performance</p>
+        </div>
+
+        <a href="/" class="back">Back to Dashboard</a>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <h3>Total Records</h3>
+            <p id="totalRecords">0</p>
+        </div>
+
+        <div class="stat">
+            <h3>Average Marks</h3>
+            <p id="averageMarks">0</p>
+        </div>
+
+        <div class="stat">
+            <h3>Highest Marks</h3>
+            <p id="highestMarks">0</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Add Student Marks</h2>
+
+        <form id="marksForm">
+
+            <div class="form-grid">
+
+                <div>
+                    <label>Select Student</label>
+                    <select id="studentId" required>
+                        <option value="">Loading students...</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Subject</label>
+                    <input
+                        type="text"
+                        id="subject"
+                        placeholder="Enter subject name"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label>Marks (Out of 100)</label>
+                    <input
+                        type="number"
+                        id="marks"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        placeholder="Enter marks"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <button type="submit" class="save">Save Marks</button>
+
+            <div id="message" class="message"></div>
+
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>All Student Marks</h2>
+
+        <button class="refresh" onclick="loadMarks()">
+            Refresh Records
+        </button>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Roll No.</th>
+                        <th>Subject</th>
+                        <th>Marks</th>
+                        <th>Grade</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="marksTable">
+                    <tr>
+                        <td colspan="6">Loading records...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+let students = [];
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+
+// LOAD STUDENTS
+async function loadStudents() {
+
+    try {
+        const response = await fetch("/api/students");
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.message);
+
+        students = data.students || [];
+
+        const select = document.getElementById("studentId");
+
+        select.innerHTML = '<option value="">Select Student</option>';
+
+        students.forEach(student => {
+            select.innerHTML += `
+                <option value="${student.id}">
+                    ${escapeHTML(student.name)} - ${escapeHTML(student.roll_no)}
+                </option>
+            `;
+        });
+
+        if (students.length === 0) {
+            select.innerHTML = '<option value="">No students found</option>';
+        }
+
+    } catch (error) {
+        document.getElementById("message").textContent =
+            "Error loading students";
+    }
+}
+
+
+// ADD MARKS
+document.getElementById("marksForm")
+.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const data = {
+        student_id: Number(document.getElementById("studentId").value),
+        subject: document.getElementById("subject").value.trim(),
+        marks_obtained: Number(document.getElementById("marks").value)
+    };
+
+    const message = document.getElementById("message");
+
+    try {
+        const response = await fetch("/api/marks", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        message.textContent = result.message;
+
+        if (response.ok) {
+            message.style.color = "green";
+            this.reset();
+            loadMarks();
+        } else {
+            message.style.color = "red";
+        }
+
+    } catch (error) {
+        message.textContent = "Something went wrong!";
+        message.style.color = "red";
+    }
+});
+
+
+// LOAD ALL MARKS
+async function loadMarks() {
+
+    const table = document.getElementById("marksTable");
+
+    try {
+        const response = await fetch("/api/marks");
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.message);
+
+        const records = data.marks || [];
+
+function calculateGrade(marks) {
+    if (marks >= 90) return "A+";
+    if (marks >= 80) return "A";
+    if (marks >= 70) return "B";
+    if (marks >= 60) return "C";
+    if (marks >= 50) return "D";
+    return "F";
+}
+
+
+        document.getElementById("totalRecords").textContent =
+            records.length;
+
+        const values = records.map(r => Number(r.marks_obtained));
+
+        const average = values.length
+            ? values.reduce((a, b) => a + b, 0) / values.length
+            : 0;
+
+        document.getElementById("averageMarks").textContent =
+            average.toFixed(2);
+
+        document.getElementById("highestMarks").textContent =
+            values.length ? Math.max(...values) : 0;
+
+        if (records.length === 0) {
+            table.innerHTML =
+                '<tr><td colspan="6">No marks records found</td></tr>';
+            return;
+        }
+
+        table.innerHTML = records.map(record => `
+            <tr>
+                <td>${record.id}</td>
+                <td>${escapeHTML(record.name)}</td>
+                <td>${escapeHTML(record.roll_no)}</td>
+                <td>${escapeHTML(record.subject)}</td>
+                <td>${record.marks_obtained}</td>
+                <td>${calculateGrade(Number(record.marks_obtained))}</td>
+                <td>
+                    <button class="edit"
+                        onclick="editMarks(${record.id}, ${record.marks_obtained})">
+                        Edit
+                    </button>
+
+                    <button class="delete"
+                        onclick="deleteMarks(${record.id})">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+    } catch (error) {
+        table.innerHTML =
+            '<tr><td colspan="6">Error loading marks</td></tr>';
+    }
+}
+
+
+// EDIT MARKS
+async function editMarks(id, oldMarks) {
+
+    const newMarks = prompt("Enter updated marks (0-100):", oldMarks);
+
+    if (newMarks === null || newMarks.trim() === "") return;
+
+    const value = Number(newMarks);
+
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+        alert("Marks must be between 0 and 100");
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/marks/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                marks_obtained: value
+            })
+        });
+
+        const result = await response.json();
+
+        alert(result.message);
+
+        if (response.ok) loadMarks();
+
+    } catch (error) {
+        alert("Update failed!");
+    }
+}
+
+
+// DELETE MARKS
+async function deleteMarks(id) {
+
+    if (!confirm("Are you sure you want to delete these marks?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/marks/${id}`, {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        alert(result.message);
+
+        if (response.ok) loadMarks();
+
+    } catch (error) {
+        alert("Delete failed!");
+    }
+}
+
+
+// INITIALIZE
+async function initializePage() {
+    await loadStudents();
+    await loadMarks();
+}
+
+initializePage();
+
+</script>
+
+</body>
+</html>
