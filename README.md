@@ -33,3 +33,4 @@ To make student management and academic activities easier through a simple and i
 👩‍💻 Developed By
 
 Muskan Kumari
+Himanshu Kumar
